@@ -1,10 +1,10 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! SigmaOS-greeter — Slick login greeter with user list & a11y.
 //!
 //! Provides user identity listing, session launcher choices (Wayland compositor / X11),
 //! accessibility presets (high contrast, large text, screen reader), and auth lifecycle.
 //!
-//! Inspired by Omarchy's frictionless display greeter, Hyprland's `hyprlock` minimalist layout,
+//! SigmaOS-native component's frictionless display greeter, Hyprland's `hyprlock` minimalist layout,
 //! and Catppuccin Mocha's warm login palette.
 //!
 //! Principles: fail-safe auth state machine, pure `std`, zero `unsafe`.
