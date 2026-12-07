@@ -11,6 +11,7 @@
 
 #![forbid(unsafe_code)]
 
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fmt;
 
@@ -23,6 +24,7 @@ pub enum GreeterError {
     AuthenticationInProgress,
     InvalidCredential,
     NoUsersConfigured,
+    Io(String),
 }
 
 impl fmt::Display for GreeterError {
@@ -35,6 +37,7 @@ impl fmt::Display for GreeterError {
             }
             Self::InvalidCredential => write!(f, "invalid login credentials supplied"),
             Self::NoUsersConfigured => write!(f, "no display manager users configured"),
+            Self::Io(m) => write!(f, "io error: {m}"),
         }
     }
 }
@@ -43,7 +46,7 @@ impl std::error::Error for GreeterError {}
 
 // ── User and Accessibility ───────────────────────────────────────────────────
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum SessionType {
     /// Default Hyprland Wayland session.
     #[default]
@@ -54,7 +57,7 @@ pub enum SessionType {
     X11Generic,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct UserEntry {
     pub username: String,
     pub real_name: String,
@@ -73,7 +76,7 @@ impl UserEntry {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct AccessibilityConfig {
     pub high_contrast: bool,
     pub large_font: bool,
@@ -83,7 +86,7 @@ pub struct AccessibilityConfig {
 
 // ── Authentication State Machine ─────────────────────────────────────────────
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum AuthState {
     #[default]
     Idle,
@@ -92,7 +95,7 @@ pub enum AuthState {
     AuthFailed,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Serialize, Deserialize)]
 pub struct GreeterSession {
     users: HashMap<String, UserEntry>,
     selected_user: Option<String>,
@@ -157,6 +160,37 @@ impl GreeterSession {
         self.selected_user
             .as_deref()
             .and_then(|u| self.users.get(u))
+    }
+
+    /// Iterate all registered users.
+    pub fn users(&self) -> impl Iterator<Item = &UserEntry> {
+        self.users.values()
+    }
+
+    /// User count.
+    pub fn user_count(&self) -> usize {
+        self.users.len()
+    }
+
+    /// Remove a user; clears selection if it was selected.
+    pub fn remove_user(&mut self, username: &str) -> bool {
+        if self.selected_user.as_deref() == Some(username) {
+            self.selected_user = None;
+            self.state = AuthState::Idle;
+        }
+        self.users.remove(username).is_some()
+    }
+
+    /// Persist session state as TOML.
+    pub fn save_to(&self, path: impl AsRef<std::path::Path>) -> Result<(), GreeterError> {
+        let data = toml::to_string_pretty(self).map_err(|e| GreeterError::Io(e.to_string()))?;
+        std::fs::write(path, data).map_err(|e| GreeterError::Io(e.to_string()))
+    }
+
+    /// Load persisted state.
+    pub fn load_from(path: impl AsRef<std::path::Path>) -> Result<Self, GreeterError> {
+        let data = std::fs::read_to_string(path).map_err(|e| GreeterError::Io(e.to_string()))?;
+        toml::from_str(&data).map_err(|e| GreeterError::Io(e.to_string()))
     }
 }
 
