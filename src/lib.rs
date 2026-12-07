@@ -30,7 +30,9 @@ impl fmt::Display for GreeterError {
         match self {
             Self::UserNotFound(u) => write!(f, "user '{u}' not found in user database"),
             Self::SessionTypeNotSupported(s) => write!(f, "session type '{s}' not supported"),
-            Self::AuthenticationInProgress => write!(f, "authentication attempt already in progress"),
+            Self::AuthenticationInProgress => {
+                write!(f, "authentication attempt already in progress")
+            }
             Self::InvalidCredential => write!(f, "invalid login credentials supplied"),
             Self::NoUsersConfigured => write!(f, "no display manager users configured"),
         }
@@ -126,7 +128,10 @@ impl GreeterSession {
         if self.state == AuthState::Authenticating {
             return Err(GreeterError::AuthenticationInProgress);
         }
-        let user = self.selected_user.as_deref().ok_or(GreeterError::NoUsersConfigured)?;
+        let user = self
+            .selected_user
+            .as_deref()
+            .ok_or(GreeterError::NoUsersConfigured)?;
         if !self.users.contains_key(user) {
             return Err(GreeterError::UserNotFound(user.into()));
         }
@@ -146,7 +151,9 @@ impl GreeterSession {
     }
 
     pub fn selected_user(&self) -> Option<&UserEntry> {
-        self.selected_user.as_deref().and_then(|u| self.users.get(u))
+        self.selected_user
+            .as_deref()
+            .and_then(|u| self.users.get(u))
     }
 }
 
@@ -183,7 +190,10 @@ mod tests {
 
         // Assert
         assert!(ok.is_ok());
-        assert_eq!(missing, Err(GreeterError::UserNotFound("nonexistent".into())));
+        assert_eq!(
+            missing,
+            Err(GreeterError::UserNotFound("nonexistent".into()))
+        );
     }
 
     #[test]
