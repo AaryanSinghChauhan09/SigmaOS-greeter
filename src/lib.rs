@@ -43,10 +43,14 @@ impl std::error::Error for GreeterError {}
 
 // ── User and Accessibility ───────────────────────────────────────────────────
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum SessionType {
+    /// Default Hyprland Wayland session.
+    #[default]
     WaylandHyprland,
+    /// Sway Wayland session.
     WaylandSway,
+    /// Generic X11 session.
     X11Generic,
 }
 
@@ -97,15 +101,14 @@ pub struct GreeterSession {
     state: AuthState,
 }
 
-impl Default for SessionType {
-    fn default() -> Self {
-        Self::WaylandHyprland
-    }
-}
-
 impl GreeterSession {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Return the session type that would be launched for the active user.
+    pub fn active_session(&self) -> SessionType {
+        self.active_session_type
     }
 
     pub fn register_user(&mut self, user: UserEntry) {
