@@ -1,6 +1,6 @@
 ---
 name: sigmaos-greeter-maintenance
-description: Maintain SigmaOS-greeter (system): Slick login greeter with user list & a11y
+description: "Maintain SigmaOS-greeter (system): Slick login greeter with user list & a11y"
 ---
 
 # SigmaOS-greeter Maintenance & Parity Skill
